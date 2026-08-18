@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Starting Five — Knicks Mini-Games</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Archivo:wght@400;500;600;700;800&family=Archivo+Expanded:wght@700;800&display=swap');
+
+  :root{
+    --court-navy:#0b1a2b;
+    --court-navy-2:#132a45;
+    --knicks-blue:#1d5fa8;
+    --knicks-blue-2:#2e7bd6;
+    --knicks-orange:#f47b20;
+    --knicks-orange-2:#ff9a4d;
+    --paper:#f4efe4;
+    --silver:#c6cdd6;
+    --win:#3fb27f;
+    --loss:#e05a5a;
+    --line: rgba(198,205,214,0.14);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{margin:0;padding:0; overflow:hidden; overscroll-behavior:none; height:100%;}
+  body{
+    background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(46,123,214,0.25), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(244,123,32,0.18), transparent 55%),
+      var(--court-navy);
+    color:var(--paper);
+    font-family:'Archivo',sans-serif;
+    height:100vh;
+    width:100vw;
+    position:fixed;
+    inset:0;
+  }
+  .display{font-family:'Bebas Neue',sans-serif; letter-spacing:0.5px;}
+
+  #app{ position:relative; width:100%; height:100%; max-width:520px; margin:0 auto; }
+
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+  }
+  .screen.active{ display:flex; }
+
+  /* ---------- Loading ---------- */
+  #screen-loading{ align-items:center; justify-content:center; gap:14px; }
+  #screen-loading .ball-spin{
+    width:54px; height:54px; border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #d98a3f, #a85a1c 70%);
+    animation: spin 1s linear infinite;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+  @keyframes spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  #screen-loading .loading-txt{ font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--silver); }
+
+  /* ---------- Top bar (shared) ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px 10px; flex:none; position:relative; z-index:5;
+  }
+  .exit-btn{
+    display:flex; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.06); border:1px solid var(--line);
+    color:var(--silver); font-family:'Archivo'; font-weight:700; font-size:12px;
+    padding:8px 12px; border-radius:20px; cursor:pointer;
+  }
+  .exit-btn:active{ background:rgba(255,255,255,0.12); }
+
+  /* ---------- Locker Room ---------- */
+  #screen-locker{ padding-bottom:20px; }
+  .locker-hero{ text-align:center; padding:4px 16px 14px; flex:none; }
+  .locker-hero .eyebrow{ font-size:10.5px; letter-spacing:3px; text-transform:uppercase; color:var(--knicks-orange-2); font-weight:700; }
+  .locker-hero h1{ font-family:'Archivo Expanded'; font-size:22px; margin:4px 0 0; font-weight:800; }
+  .locker-grid{
+    flex:1; overflow-y:auto; padding:6px 16px 16px; display:grid;
+    grid-template-columns:1fr 1fr; gap:12px; align-content:start;
+  }
+  .player-card{
+    background:linear-gradient(160deg, rgba(46,123,214,0.16), var(--court-navy-2));
+    border:1px solid rgba(46,123,214,0.35);
+    border-radius:16px; padding:12px 10px 14px; text-align:center;
+    cursor:pointer; position:relative; overflow:hidden;
+  }
+  .player-card:active{ transform:scale(0.97); }
+  .player-card .card-num{
+    position:absolute; top:8px; left:10px; font-family:'Bebas Neue'; font-size:13px;
+    color:rgba(244,123,32,0.5);
+  }
+  .player-card img{ width:100%; height:92px; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 10px rgba(0,0,0,0.4)); }
+  .player-card .p-name{ font-family:'Bebas Neue'; font-size:17px; margin-top:4px; letter-spacing:0.5px; }
+  .player-card .p-tag{ font-size:9.5px; letter-spacing:1px; text-transform:uppercase; color:var(--knicks-orange-2); font-weight:700; margin-top:1px; }
+  .player-card .p-desc{ font-size:10px; color:var(--silver); margin-top:4px; line-height:1.3; }
+  .locker-full{ grid-column:1 / -1; }
+
+  /* ---------- Game screen ---------- */
+  #screen-game{ flex:1; }
+  .game-canvas-wrap{
+    flex:1; position:relative; margin:0 12px; border-radius:16px; overflow:hidden;
+    border:1px solid rgba(46,123,214,0.3);
+  }
+  canvas{ display:block; width:100%; height:100%; }
+
+  .hud{
+    position:absolute; top:10px; left:10px; right:10px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    pointer-events:none; z-index:4;
+  }
+  .hud-chip{
+    background:rgba(11,26,43,0.72); backdrop-filter:blur(4px);
+    border:1px solid rgba(255,255,255,0.12); border-radius:10px;
+    padding:6px 10px; font-family:'Bebas Neue'; font-size:15px; letter-spacing:0.5px;
+  }
+  .hud-chip .hud-lbl{ font-family:'Archivo'; font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--silver); display:block; font-weight:700; }
+  .lives-dots{ display:flex; gap:4px; margin-top:2px; }
+  .life-dot{ width:9px; height:9px; border-radius:50%; background:var(--knicks-orange); }
+  .life-dot.lost{ background:rgba(255,255,255,0.15); }
+
+  .action-zone{
+    flex:none; padding:16px; display:flex; flex-direction:column; gap:10px; align-items:center; z-index:5;
+  }
+  .action-btn{
+    width:100%; max-width:280px; padding:16px; border-radius:16px; border:none;
+    background:var(--knicks-orange); color:var(--court-navy); font-family:'Bebas Neue';
+    font-size:22px; letter-spacing:1px; cursor:pointer; box-shadow:0 6px 16px rgba(244,123,32,0.35);
+  }
+  .action-btn:active{ transform:scale(0.96); background:var(--knicks-orange-2); }
+  .action-btn.wait{ background:rgba(255,255,255,0.08); color:var(--silver); box-shadow:none; }
+  .action-btn.hold{ background:var(--knicks-blue); color:#fff; box-shadow:0 6px 16px rgba(29,95,168,0.4); }
+
+  .dir-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:100%; max-width:320px; }
+  .dir-btn{
+    padding:16px 4px; border-radius:12px; border:1px solid var(--line);
+    background:rgba(255,255,255,0.06); color:var(--paper); font-size:22px; cursor:pointer;
+  }
+  .dir-btn:active{ background:var(--knicks-orange); color:var(--court-navy); }
+  .dir-btn.flash{ background:var(--knicks-orange); color:var(--court-navy); }
+
+  .instruction-overlay{
+    position:absolute; inset:0; background:rgba(11,26,43,0.92); backdrop-filter:blur(6px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:28px; z-index:10; gap:14px;
+  }
+  .instruction-overlay img{ width:120px; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.5)); }
+  .instruction-overlay .instr-title{ font-family:'Bebas Neue'; font-size:26px; color:var(--knicks-orange-2); letter-spacing:1px; }
+  .instruction-overlay .instr-body{ font-size:13.5px; color:var(--silver); line-height:1.5; max-width:320px; }
+  .instruction-overlay .instr-btn{
+    margin-top:6px; padding:13px 32px; border-radius:24px; border:none;
+    background:var(--knicks-orange); color:var(--court-navy); font-family:'Bebas Neue';
+    font-size:18px; letter-spacing:1px; cursor:pointer;
+  }
+
+  .gameover-overlay{
+    position:absolute; inset:0; background:rgba(11,26,43,0.95); backdrop-filter:blur(6px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:28px; z-index:10; gap:8px;
+  }
+  .gameover-overlay .go-eyebrow{ font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--silver); font-weight:700; }
+  .gameover-overlay .go-score{ font-family:'Bebas Neue'; font-size:56px; color:var(--knicks-orange-2); line-height:1; margin:2px 0; }
+  .gameover-overlay .go-label{ font-size:12px; color:var(--silver); margin-bottom:14px; }
+  .go-actions{ display:flex; gap:10px; width:100%; max-width:300px; }
+  .go-btn{
+    flex:1; padding:13px; border-radius:14px; border:none; font-family:'Bebas Neue';
+    font-size:16px; letter-spacing:0.5px; cursor:pointer;
+  }
+  .go-btn.primary{ background:var(--knicks-orange); color:var(--court-navy); }
+  .go-btn.ghost{ background:rgba(255,255,255,0.08); color:var(--paper); border:1px solid var(--line); }
+
+  .floating-txt{
+    position:absolute; font-family:'Bebas Neue'; font-size:26px; letter-spacing:1px;
+    pointer-events:none; z-index:6; text-shadow:0 2px 8px rgba(0,0,0,0.6);
+    animation: floatUp 0.8s ease-out forwards;
+  }
+  @keyframes floatUp{
+    0%{ opacity:0; transform:translateY(10px) scale(0.8); }
+    15%{ opacity:1; transform:translateY(0) scale(1.1); }
+    30%{ transform:translateY(-4px) scale(1); }
+    100%{ opacity:0; transform:translateY(-40px) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- LOADING -->
+  <div class="screen active" id="screen-loading">
+    <div class="ball-spin"></div>
+    <div class="loading-txt">Loading Starting Five…</div>
+  </div>
+
+  <!-- LOCKER ROOM -->
+  <div class="screen" id="screen-locker">
+    <div class="topbar">
+      <div></div>
+      <button class="exit-btn" id="exitFromLocker">✕ Exit to App</button>
+    </div>
+    <div class="locker-hero">
+      <div class="eyebrow">Starting Five</div>
+      <h1>Pick Your Player</h1>
+    </div>
+    <div class="locker-grid" id="lockerGrid"></div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="topbar">
+      <button class="exit-btn" id="exitFromGame">← Locker Room</button>
+      <div class="display" id="gameTitleTag" style="font-size:14px; color:var(--knicks-orange-2);"></div>
+    </div>
+    <div class="game-canvas-wrap" id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+      <div class="hud" id="hud"></div>
+      <div class="instruction-overlay" id="instructionOverlay"></div>
+      <div class="gameover-overlay" id="gameoverOverlay" style="display:none;"></div>
+    </div>
+    <div class="action-zone" id="actionZone"></div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================================
+   STARTING FIVE — Knicks mini-game collection
+   Standalone build. Assets load from ./assets/. No persistence — every
+   visit starts fresh, matching the "no save" spec.
+   ========================================================================= */
+
+const ASSET_NAMES = ['JB1','JB2','MB1','MB2','KAT1','KAT2','OG1','OG2','JH1','JH2','ball'];
+const IMG = {};
+
+const PLAYERS = [
+  {
+    key:'brunson', num:'11', name:'Jalen Brunson', tag:'Step-Back Specialist',
+    desc:'Time the step-back, then the release.',
+    idle:'JB1', action:'JB2'
+  },
+  {
+    key:'bridges', num:'25', name:'Mikal Bridges', tag:'Lockdown',
+    desc:'Contest every drive. Don\u2019t bite on fakes.',
+    idle:'MB1', action:'MB2'
+  },
+  {
+    key:'towns', num:'32', name:'Karl-Anthony Towns', tag:'Post Footwork',
+    desc:'Repeat the move sequence before the clock runs out.',
+    idle:'KAT1', action:'KAT2'
+  },
+  {
+    key:'anunoby', num:'8', name:'OG Anunoby', tag:'Chase-Down',
+    desc:'Track the sprinter. Block it at the rim.',
+    idle:'OG1', action:'OG2'
+  },
+  {
+    key:'hart', num:'3', name:'Josh Hart', tag:'Hustle Board',
+    desc:'Secure every loose ball you can reach.',
+    idle:'JH2', action:'JH1'
+  },
+];
+
+function preloadAssets(cb){
+  let loaded = 0;
+  const total = ASSET_NAMES.length;
+  ASSET_NAMES.forEach(name=>{
+    const img = new Image();
+    img.onload = ()=>{ loaded++; if(loaded===total) cb(); };
+    img.onerror = ()=>{ loaded++; if(loaded===total) cb(); };
+    img.src = `assets/${name}.png`;
+    IMG[name] = img;
+  });
+}
+
+/* ---------------- Screen management ---------------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('exitFromLocker').addEventListener('click', exitToApp);
+document.getElementById('exitFromGame').addEventListener('click', ()=>{
+  stopCurrentGame();
+  showScreen('screen-locker');
+});
+
+function exitToApp(){
+  window.location.href = 'index.html';
+}
+
+/* ---------------- Locker room build ---------------- */
+function buildLockerRoom(){
+  const grid = document.getElementById('lockerGrid');
+  grid.innerHTML = PLAYERS.map((p,i)=>`
+    <div class="player-card" data-key="${p.key}">
+      <div class="card-num">#${p.num}</div>
+      <img src="assets/${p.idle}.png" alt="${p.name}">
+      <div class="p-name">${p.name.toUpperCase()}</div>
+      <div class="p-tag">${p.tag}</div>
+      <div class="p-desc">${p.desc}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.player-card').forEach(card=>{
+    card.addEventListener('click', ()=> launchGame(card.dataset.key));
+  });
+}
+
+/* ---------------- Shared canvas / arena backdrop ---------------- */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let CW = 0, CH = 0, DPR = 1;
+
+function resizeCanvas(){
+  const wrap = document.getElementById('canvasWrap');
+  const rect = wrap.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  CW = rect.width; CH = rect.height;
+  canvas.width = CW * DPR;
+  canvas.height = CH * DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', ()=>{ resizeCanvas(); });
+
+function drawArena(){
+  // sky/upper gradient
+  const skyGrad = ctx.createLinearGradient(0,0,0,CH);
+  skyGrad.addColorStop(0, '#0e2542');
+  skyGrad.addColorStop(0.55, '#132a45');
+  skyGrad.addColorStop(0.56, '#5a3a1e');
+  skyGrad.addColorStop(1, '#3d2812');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0,0,CW,CH);
+
+  const floorY = CH * 0.56;
+
+  // crowd texture (dots) in upper area
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  for(let i=0;i<70;i++){
+    const rx = (i * 53.7) % CW;
+    const ry = 14 + ((i * 31.3) % (floorY*0.55));
+    ctx.fillStyle = (i%7===0) ? '#f47b20' : (i%5===0 ? '#2e7bd6' : '#c6cdd6');
+    ctx.beginPath();
+    ctx.arc(rx, ry, 2.2, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // hanging banners
+  drawBanner(CW*0.16, 6, 34, 58, '#1d5fa8', '2026', 'CHAMPS');
+  drawBanner(CW*0.5 - 17, 2, 34, 66, '#0b1a2b', 'NY', 'KNICKS', true);
+  drawBanner(CW*0.84 - 34, 6, 34, 58, '#1d5fa8', 'EST.', "'46");
+
+  // center court emblem
+  ctx.save();
+  ctx.translate(CW/2, floorY - 30);
+  ctx.globalAlpha = 0.14;
+  ctx.strokeStyle = '#f4efe4';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+
+  // floor
+  const floorGrad = ctx.createLinearGradient(0, floorY, 0, CH);
+  floorGrad.addColorStop(0, '#8a5a2c');
+  floorGrad.addColorStop(1, '#5c3a1a');
+  ctx.fillStyle = floorGrad;
+  ctx.fillRect(0, floorY, CW, CH - floorY);
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  for(let x = -CH; x < CW; x += 22){
+    ctx.beginPath();
+    ctx.moveTo(x, floorY);
+    ctx.lineTo(x + (CH-floorY)*0.4, CH);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(244,239,228,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, floorY+6); ctx.lineTo(CW, floorY+6); ctx.stroke();
+
+  return floorY;
+}
+function drawBanner(x,y,w,h,color,line1,line2,wide){
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x+w,y);
+  ctx.lineTo(x+w,y+h-10);
+  ctx.lineTo(x+w/2, y+h);
+  ctx.lineTo(x, y+h-10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(244,123,32,0.9)';
+  ctx.fillRect(x, y+h*0.28, w, 2);
+  ctx.fillStyle = '#f4efe4';
+  ctx.font = `700 ${wide?9:8}px Archivo, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(line1, x+w/2, y+h*0.24);
+  ctx.font = `700 ${wide?10:9}px Archivo, sans-serif`;
+  ctx.fillText(line2, x+w/2, y+h*0.42);
+  ctx.restore();
+}
+
+/* ---------------- Sprite draw helper (uses real content bbox to avoid dead space) ---------------- */
+const SPRITE_BBOX = {
+  JB1:[250,163,550,636], JB2:[310,151,489,648],
+  MB1:[203,194,597,606], MB2:[208,185,591,614],
+  KAT1:[229,161,571,639], KAT2:[319,138,480,662],
+  OG1:[241,183,559,616], OG2:[219,153,581,647],
+  JH1:[215,254,584,545], JH2:[241,184,559,615]
+};
+function drawSprite(name, cx, cy, targetH, opts={}){
+  const img = IMG[name];
+  if(!img || !img.complete) return;
+  const bbox = SPRITE_BBOX[name];
+  let sx=0, sy=0, sw=img.width, sh=img.height;
+  if(bbox){ sx=bbox[0]; sy=bbox[1]; sw=bbox[2]-bbox[0]; sh=bbox[3]-bbox[1]; }
+  const scale = targetH / sh;
+  const dw = sw*scale, dh = sh*scale;
+  ctx.save();
+  ctx.translate(cx, cy);
+  if(opts.flip) ctx.scale(-1,1);
+  if(opts.alpha!==undefined) ctx.globalAlpha = opts.alpha;
+  if(opts.rotate) ctx.rotate(opts.rotate);
+  ctx.drawImage(img, sx, sy, sw, sh, -dw/2, -dh, dw, dh);
+  ctx.restore();
+  return {w:dw, h:dh};
+}
+function drawBall(cx, cy, size, rotate=0){
+  const img = IMG.ball;
+  if(!img || !img.complete) return;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(rotate);
+  ctx.drawImage(img, -size/2, -size/2, size, size);
+  ctx.restore();
+}
+
+/* ---------------- Floating text feedback ---------------- */
+function floatingText(text, color, xFrac=0.5, yFrac=0.42){
+  const wrap = document.getElementById('canvasWrap');
+  const el = document.createElement('div');
+  el.className = 'floating-txt';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = (xFrac*100)+'%';
+  el.style.top = (yFrac*100)+'%';
+  el.style.transform = 'translate(-50%,-50%)';
+  wrap.appendChild(el);
+  setTimeout(()=> el.remove(), 850);
+}
+
+/* ---------------- Shared HUD ---------------- */
+function setHud(html){ document.getElementById('hud').innerHTML = html; }
+function livesDotsHtml(lives, max){
+  let html = '<div class="lives-dots">';
+  for(let i=0;i<max;i++) html += `<div class="life-dot ${i<lives?'':'lost'}"></div>`;
+  html += '</div>';
+  return html;
+}
+
+/* ---------------- Game lifecycle ---------------- */
+let currentGame = null; // holds {stop(), name}
+let rafId = null;
+let currentPlayerKey = null;
+
+function stopCurrentGame(){
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  if(currentGame && currentGame.stop) currentGame.stop();
+  currentGame = null;
+  document.getElementById('gameoverOverlay').style.display = 'none';
+  document.getElementById('instructionOverlay').style.display = 'none';
+}
+
+function launchGame(key){
+  stopCurrentGame();
+  currentPlayerKey = key;
+  showScreen('screen-game');
+  resizeCanvas();
+  const player = PLAYERS.find(p=>p.key===key);
+  document.getElementById('gameTitleTag').textContent = player.tag.toUpperCase();
+
+  const modules = {
+    brunson: StepBackGame,
+    bridges: LockdownGame,
+    towns: PostFootworkGame,
+    anunoby: ChaseDownGame,
+    hart: HustleBoardGame
+  };
+  currentGame = modules[key](player);
+  currentGame.showInstructions();
+}
+
+function showGameOver(score, label){
+  const ov = document.getElementById('gameoverOverlay');
+  ov.style.display = 'flex';
+  ov.innerHTML = `
+    <div class="go-eyebrow">Final</div>
+    <div class="go-score">${score}</div>
+    <div class="go-label">${label}</div>
+    <div class="go-actions">
+      <button class="go-btn ghost" id="goLocker">Locker Room</button>
+      <button class="go-btn primary" id="goAgain">Play Again</button>
+    </div>
+  `;
+  document.getElementById('goLocker').addEventListener('click', ()=>{
+    stopCurrentGame();
+    showScreen('screen-locker');
+  });
+  document.getElementById('goAgain').addEventListener('click', ()=>{
+    launchGame(currentPlayerKey);
+  });
+}
+
+/* =========================================================================
+   GAME 1 — Jalen Brunson: Step-Back Specialist
+   Two-stage timing: (1) tap STEP BACK inside the approach window,
+   (2) stop a moving meter inside the shrinking target zone.
+   ========================================================================= */
+function StepBackGame(player){
+  let lives = 3, score = 0, round = 1, stopped = false;
+  let stage = 'idle'; // idle | approach | meter | resolved
+  let approachStart = 0, approachDur = 0, winStart=0, winEnd=0;
+  let meterStart = 0, meterDur = 0, meterZoneStart=0, meterZoneEnd=0;
+  let resultText = null, resultColor = '#fff', resultUntil = 0;
+  let defenderX = 0;
+
+  const actionZone = document.getElementById('actionZone');
+
+  function showInstructions(){
+    const ov = document.getElementById('instructionOverlay');
+    ov.style.display = 'flex';
+    ov.innerHTML = `
+      <img src="assets/${player.idle}.png">
+      <div class="instr-title">STEP-BACK SPECIALIST</div>
+      <div class="instr-body">A defender closes in. Tap <b>STEP BACK</b> the instant it feels right —
+      too early or too late and he stays glued to you. Nail it, then stop the shot meter
+      inside the glowing zone to score.</div>
+      <button class="instr-btn" id="startBtn">Start</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ov.style.display = 'none';
+      startRound();
+    });
+  }
+
+  function startRound(){
+    stage = 'approach';
+    approachStart = performance.now();
+    approachDur = Math.max(1100, 2000 - round*70);
+    winStart = approachDur * 0.62;
+    winEnd = winStart + Math.max(180, 340 - round*14);
+    renderActionZone();
+  }
+
+  function renderActionZone(){
+    if(stage === 'approach'){
+      actionZone.innerHTML = `<button class="action-btn" id="mainBtn">STEP BACK</button>`;
+      document.getElementById('mainBtn').addEventListener('click', onStepBackTap);
+    } else if(stage === 'meter'){
+      actionZone.innerHTML = `<button class="action-btn hold" id="mainBtn">SHOOT</button>`;
+      document.getElementById('mainBtn').addEventListener('click', onShootTap);
+    } else {
+      actionZone.innerHTML = `<button class="action-btn wait" disabled>...</button>`;
+    }
+  }
+
+  function onStepBackTap(){
+    if(stage !== 'approach') return;
+    const t = performance.now() - approachStart;
+    if(t >= winStart && t <= winEnd){
+      stage = 'meter';
+      meterStart = performance.now();
+      meterDur = 1100;
+      const zoneW = Math.max(0.10, 0.26 - round*0.012);
+      const center = 0.5;
+      meterZoneStart = center - zoneW/2;
+      meterZoneEnd = center + zoneW/2;
+      renderActionZone();
+    } else {
+      missLife(t < winStart ? "TOO EARLY" : "TOO LATE");
+    }
+  }
+
+  function onShootTap(){
+    if(stage !== 'meter') return;
+    const t = (performance.now() - meterStart) / meterDur;
+    const pos = 0.5 - 0.5*Math.cos(t * Math.PI * 2.2); // 0..1 oscillation
+    if(pos >= meterZoneStart && pos <= meterZoneEnd){
+      score++;
+      resultText = 'SWISH!'; resultColor = '#3fb27f';
+      resultUntil = performance.now() + 700;
+      floatingText('SWISH!', '#3fb27f');
+      stage = 'resolved';
+      renderActionZone();
+      setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 750);
+    } else {
+      missLife('RIM OUT');
+    }
+  }
+
+  function missLife(msg){
+    lives--;
+    floatingText(msg, '#e05a5a');
+    stage = 'resolved';
+    renderActionZone();
+    if(lives <= 0){
+      setTimeout(()=>{ if(!stopped) endGame(); }, 500);
+    } else {
+      setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 750);
+    }
+  }
+
+  function endGame(){
+    stopped = true;
+    showGameOver(score, 'Buckets Made');
+  }
+
+  function loop(){
+    if(stopped) return;
+    const floorY = drawArena();
+    const baseY = floorY - 10;
+
+    if(stage === 'approach'){
+      const t = Math.min(1, (performance.now()-approachStart)/approachDur);
+      defenderX = CW*0.86 - t*(CW*0.34);
+      drawSprite('MB1', defenderX, baseY, CH*0.30, {flip:true, alpha:0.85});
+      drawSprite(player.idle, CW*0.32, baseY, CH*0.34);
+      // window indicator ring around player once window is open
+      if(t*approachDur >= winStart && t*approachDur <= winEnd){
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244,123,32,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(CW*0.32, baseY - CH*0.17, CH*0.20, 0, Math.PI*2); ctx.stroke();
+        ctx.restore();
+      }
+      if(t >= 1 && stage==='approach'){ missLife('TOO LATE'); }
+    } else if(stage === 'meter'){
+      drawSprite(player.idle, CW*0.32, baseY, CH*0.34);
+      // meter bar
+      const barX = CW*0.15, barW = CW*0.7, barY = CH*0.18;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillRect(barX, barY, barW, 14);
+      ctx.fillStyle = 'rgba(63,178,127,0.55)';
+      ctx.fillRect(barX + meterZoneStart*barW, barY, (meterZoneEnd-meterZoneStart)*barW, 14);
+      const t = (performance.now() - meterStart) / meterDur;
+      const pos = 0.5 - 0.5*Math.cos(t * Math.PI * 2.2);
+      ctx.fillStyle = '#f47b20';
+      ctx.fillRect(barX + pos*barW - 2, barY-4, 4, 22);
+      ctx.restore();
+      if(t >= 1 && stage==='meter'){ missLife('TOO SLOW'); }
+    } else {
+      drawSprite(resultText==='SWISH!' ? player.action : player.idle, CW*0.32, baseY, CH*0.34);
+    }
+
+    setHud(`
+      <div class="hud-chip"><span class="hud-lbl">Score</span>${score}</div>
+      <div class="hud-chip"><span class="hud-lbl">Lives</span>${livesDotsHtml(lives,3)}</div>
+    `);
+
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+
+  return { stop(){ stopped = true; }, showInstructions };
+}
+
+/* =========================================================================
+   GAME 2 — Mikal Bridges: Lockdown
+   Attacker drives in; tap CONTEST in the window. ~28% of rounds are fakes
+   where the correct read is to NOT tap.
+   ========================================================================= */
+function LockdownGame(player){
+  let lives = 3, score = 0, round = 1, stopped = false;
+  let stage = 'idle';
+  let start=0, dur=0, winStart=0, winEnd=0, isFake=false, tappedInWindow=false;
+  const actionZone = document.getElementById('actionZone');
+
+  function showInstructions(){
+    const ov = document.getElementById('instructionOverlay');
+    ov.style.display = 'flex';
+    ov.innerHTML = `
+      <img src="assets/${player.idle}.png">
+      <div class="instr-title">LOCKDOWN</div>
+      <div class="instr-body">An attacker drives at you. Tap <b>CONTEST</b> right as they attack the rim.
+      But watch for a pump-fake — if they pull it back, do <b>not</b> tap, or you'll bite.</div>
+      <button class="instr-btn" id="startBtn">Start</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ov.style.display = 'none';
+      startRound();
+    });
+  }
+
+  function startRound(){
+    stage = 'drive';
+    start = performance.now();
+    dur = Math.max(1200, 2100 - round*60);
+    winStart = dur*0.66;
+    winEnd = winStart + Math.max(200, 380 - round*12);
+    isFake = round > 2 && Math.random() < 0.28;
+    tappedInWindow = false;
+    actionZone.innerHTML = `<button class="action-btn" id="mainBtn">CONTEST</button>`;
+    document.getElementById('mainBtn').addEventListener('click', onContest);
+  }
+
+  function onContest(){
+    if(stage !== 'drive') return;
+    const t = performance.now() - start;
+    if(t >= winStart && t <= winEnd){ tappedInWindow = true; resolveRound(t); }
+    else resolveEarlyLateTap(t);
+  }
+  function resolveEarlyLateTap(t){
+    // tapped outside window entirely (too early) — only counts as a miss if not a fake round
+    if(!isFake){
+      lives--;
+      floatingText(t < winStart ? 'TOO EARLY' : 'TOO LATE', '#e05a5a');
+      stage = 'resolved';
+      nextOrEnd();
+    }
+  }
+  function resolveRound(t){
+    const correct = isFake ? false : true; // tapping during a fake window (rare overlap) is wrong
+    if(isFake){
+      lives--;
+      floatingText('BIT THE FAKE', '#e05a5a');
+    } else {
+      score++;
+      floatingText('STOP!', '#3fb27f');
+    }
+    stage = 'resolved';
+    nextOrEnd();
+  }
+  function nextOrEnd(){
+    if(lives <= 0){ setTimeout(()=>{ if(!stopped) endGame(); }, 500); }
+    else { setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 700); }
+  }
+
+  function endGame(){ stopped = true; showGameOver(score, 'Stops'); }
+
+  function loop(){
+    if(stopped) return;
+    const floorY = drawArena();
+    const baseY = floorY - 10;
+    drawSprite(player.idle, CW*0.28, baseY, CH*0.34);
+
+    if(stage === 'drive'){
+      const t = Math.min(1, (performance.now()-start)/dur);
+      let attX = CW*0.9 - t*(CW*0.5);
+      if(isFake && t > 0.72 && t < 0.9){
+        attX += Math.sin((t-0.72)*40) * 6; // little hesitation wiggle
+      }
+      drawSprite('OG1', attX, baseY, CH*0.30, {flip:true});
+      drawBall(attX - CH*0.06, baseY - CH*0.10, CH*0.045);
+      if(t*dur > winEnd && stage==='drive'){
+        // window closed without a tap
+        if(isFake){ score++; floatingText('GOOD READ', '#3fb27f'); }
+        else { lives--; floatingText('BEAT YOU', '#e05a5a'); }
+        stage = 'resolved';
+        nextOrEnd();
+      }
+    } else if(stage === 'resolved'){
+      drawSprite(player.action, CW*0.28, baseY, CH*0.34);
+    }
+
+    setHud(`
+      <div class="hud-chip"><span class="hud-lbl">Stops</span>${score}</div>
+      <div class="hud-chip"><span class="hud-lbl">Lives</span>${livesDotsHtml(lives,3)}</div>
+    `);
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+
+  return { stop(){ stopped = true; }, showInstructions };
+}
+
+/* =========================================================================
+   GAME 3 — Karl-Anthony Towns: Post Footwork (Simon Says)
+   ========================================================================= */
+function PostFootworkGame(player){
+  const MOVES = [
+    {key:'left', sym:'◀'}, {key:'right', sym:'▶'},
+    {key:'fake', sym:'▲'}, {key:'spin', sym:'⟳'}
+  ];
+  let lives = 3, score = 0, round = 1, stopped = false;
+  let sequence = [], inputIndex = 0, stage = 'idle';
+  const actionZone = document.getElementById('actionZone');
+
+  function showInstructions(){
+    const ov = document.getElementById('instructionOverlay');
+    ov.style.display = 'flex';
+    ov.innerHTML = `
+      <img src="assets/${player.idle}.png">
+      <div class="instr-title">POST FOOTWORK</div>
+      <div class="instr-body">Watch the move sequence flash, then repeat it in the same order.
+      Each round adds one more move.</div>
+      <button class="instr-btn" id="startBtn">Start</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ov.style.display = 'none';
+      startRound();
+    });
+  }
+
+  function renderButtons(){
+    actionZone.innerHTML = `<div class="dir-grid">${MOVES.map(m=>`<button class="dir-btn" data-key="${m.key}">${m.sym}</button>`).join('')}</div>`;
+    actionZone.querySelectorAll('.dir-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=> onInput(btn.dataset.key, btn));
+    });
+  }
+
+  function startRound(){
+    stage = 'showing';
+    inputIndex = 0;
+    const len = Math.min(8, 2 + round);
+    sequence = Array.from({length:len}, ()=> MOVES[Math.floor(Math.random()*MOVES.length)]);
+    renderButtons();
+    playSequence();
+  }
+
+  function playSequence(){
+    let i = 0;
+    const flashSpeed = Math.max(340, 620 - round*18);
+    const interval = setInterval(()=>{
+      if(i > 0){
+        const prevBtn = actionZone.querySelector(`[data-key="${sequence[i-1].key}"]`);
+        if(prevBtn) prevBtn.classList.remove('flash');
+      }
+      if(i >= sequence.length){
+        clearInterval(interval);
+        stage = 'input';
+        return;
+      }
+      const btn = actionZone.querySelector(`[data-key="${sequence[i].key}"]`);
+      if(btn) btn.classList.add('flash');
+      i++;
+    }, flashSpeed);
+  }
+
+  function onInput(key, btn){
+    if(stage !== 'input') return;
+    btn.classList.add('flash');
+    setTimeout(()=> btn.classList.remove('flash'), 150);
+    if(key === sequence[inputIndex].key){
+      inputIndex++;
+      if(inputIndex >= sequence.length){
+        score++;
+        floatingText('BUCKET!', '#3fb27f');
+        stage = 'resolved';
+        setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 700);
+      }
+    } else {
+      lives--;
+      floatingText('MISSED STEP', '#e05a5a');
+      stage = 'resolved';
+      if(lives <= 0){ setTimeout(()=>{ if(!stopped) endGame(); }, 500); }
+      else { setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 700); }
+    }
+  }
+
+  function endGame(){ stopped = true; showGameOver(score, 'Sequences Cleared'); }
+
+  function loop(){
+    if(stopped) return;
+    const floorY = drawArena();
+    const baseY = floorY - 10;
+    drawSprite(stage==='resolved' && inputIndex>=sequence.length ? player.action : player.idle, CW*0.5, baseY, CH*0.38);
+
+    setHud(`
+      <div class="hud-chip"><span class="hud-lbl">Score</span>${score}</div>
+      <div class="hud-chip"><span class="hud-lbl">Lives</span>${livesDotsHtml(lives,3)}</div>
+    `);
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+
+  return { stop(){ stopped = true; }, showInstructions };
+}
+
+/* =========================================================================
+   GAME 4 — OG Anunoby: Chase-Down Block
+   ========================================================================= */
+function ChaseDownGame(player){
+  let lives = 3, score = 0, round = 1, stopped = false;
+  let stage = 'idle', start = 0, dur = 0, winStart=0, winEnd=0;
+  const actionZone = document.getElementById('actionZone');
+
+  function showInstructions(){
+    const ov = document.getElementById('instructionOverlay');
+    ov.style.display = 'flex';
+    ov.innerHTML = `
+      <img src="assets/${player.idle}.png">
+      <div class="instr-title">CHASE-DOWN</div>
+      <div class="instr-body">A fast-break sprinter is heading for the rim. Tap <b>BLOCK</b>
+      right before the layup — the window gets tighter every round.</div>
+      <button class="instr-btn" id="startBtn">Start</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ov.style.display = 'none';
+      startRound();
+    });
+  }
+
+  function startRound(){
+    stage = 'chase';
+    start = performance.now();
+    dur = Math.max(900, 1600 - round*55);
+    winEnd = dur;
+    winStart = winEnd - Math.max(140, 300 - round*13);
+    actionZone.innerHTML = `<button class="action-btn" id="mainBtn">BLOCK</button>`;
+    document.getElementById('mainBtn').addEventListener('click', onBlock);
+  }
+
+  function onBlock(){
+    if(stage !== 'chase') return;
+    const t = performance.now() - start;
+    if(t >= winStart && t <= winEnd){
+      score++;
+      floatingText('BLOCKED!', '#3fb27f');
+      stage = 'resolved';
+      setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 650);
+    } else {
+      lives--;
+      floatingText(t < winStart ? 'TOO EARLY' : 'TOO LATE', '#e05a5a');
+      stage = 'resolved';
+      if(lives<=0){ setTimeout(()=>{ if(!stopped) endGame(); }, 500); }
+      else { setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 650); }
+    }
+  }
+
+  function endGame(){ stopped = true; showGameOver(score, 'Blocks'); }
+
+  function loop(){
+    if(stopped) return;
+    const floorY = drawArena();
+    const baseY = floorY - 10;
+
+    if(stage === 'chase'){
+      const t = Math.min(1, (performance.now()-start)/dur);
+      const attX = CW*0.1 + t*(CW*0.62);
+      drawSprite('MB1', attX, baseY, CH*0.28, {alpha:0.9});
+      drawBall(attX + CH*0.05, baseY - CH*0.09, CH*0.04);
+      drawSprite(player.idle, CW*0.86, baseY, CH*0.32, {flip:true});
+      if(t*dur >= winStart){
+        ctx.save();
+        ctx.strokeStyle = 'rgba(244,123,32,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(CW*0.86, baseY-CH*0.16, CH*0.19, 0, Math.PI*2); ctx.stroke();
+        ctx.restore();
+      }
+      if(t >= 1){
+        lives--; floatingText('LAYUP', '#e05a5a'); stage='resolved';
+        if(lives<=0){ setTimeout(()=>{ if(!stopped) endGame(); }, 500); }
+        else { setTimeout(()=>{ if(!stopped){ round++; startRound(); } }, 650); }
+      }
+    } else {
+      drawSprite(player.action, CW*0.7, baseY, CH*0.36);
+    }
+
+    setHud(`
+      <div class="hud-chip"><span class="hud-lbl">Blocks</span>${score}</div>
+      <div class="hud-chip"><span class="hud-lbl">Lives</span>${livesDotsHtml(lives,3)}</div>
+    `);
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+
+  return { stop(){ stopped = true; }, showInstructions };
+}
+
+/* =========================================================================
+   GAME 5 — Josh Hart: Hustle Board (physics time-attack)
+   ========================================================================= */
+function HustleBoardGame(player){
+  let stopped = false, score = 0;
+  let timeLeft = 30000, lastT = 0;
+  let balls = [];
+  const actionZone = document.getElementById('actionZone');
+  let spawnTimer = 0, spawnInterval = 1400;
+
+  function showInstructions(){
+    const ov = document.getElementById('instructionOverlay');
+    ov.style.display = 'flex';
+    ov.innerHTML = `
+      <img src="assets/${player.action}.png">
+      <div class="instr-title">HUSTLE BOARD</div>
+      <div class="instr-body">Loose balls everywhere. Tap every one you can before the clock runs out — 30 seconds, pure hustle.</div>
+      <button class="instr-btn" id="startBtn">Start</button>
+    `;
+    document.getElementById('startBtn').addEventListener('click', ()=>{
+      ov.style.display = 'none';
+      actionZone.innerHTML = `<div style="font-size:11px; color:var(--silver); text-align:center;">Tap the balls on the court</div>`;
+      canvas.addEventListener('pointerdown', onTap);
+      lastT = performance.now();
+      spawnBall(); spawnBall();
+    });
+  }
+
+  function spawnBall(){
+    balls.push({
+      x: Math.random()*CW*0.7 + CW*0.15,
+      y: CH*0.3 + Math.random()*CH*0.15,
+      vx: (Math.random()-0.5) * 3.2,
+      vy: (Math.random()-0.3) * 2.2,
+      r: CH*0.045
+    });
+  }
+
+  function onTap(e){
+    if(stopped) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    for(let i=balls.length-1;i>=0;i--){
+      const b = balls[i];
+      const d = Math.hypot(b.x-x, b.y-y);
+      if(d < b.r*1.6){
+        balls.splice(i,1);
+        score++;
+        floatingText('+1', '#3fb27f', x/CW, y/CH);
+        break;
+      }
+    }
+  }
+
+  function endGame(){
+    stopped = true;
+    canvas.removeEventListener('pointerdown', onTap);
+    showGameOver(score, 'Loose Balls Secured');
+  }
+
+  function loop(){
+    if(stopped) return;
+    const now = performance.now();
+    const dt = Math.min(40, now - lastT);
+    lastT = now;
+
+    if(timeLeft > 0){
+      timeLeft -= dt;
+      spawnTimer += dt;
+      if(spawnTimer > spawnInterval && balls.length < 8){
+        spawnTimer = 0;
+        spawnBall();
+        spawnInterval = Math.max(500, spawnInterval - 20);
+      }
+    } else {
+      endGame();
+    }
+
+    const floorY = drawArena();
+    const courtTop = CH*0.14, courtBottom = floorY - CH*0.02;
+
+    balls.forEach(b=>{
+      b.x += b.vx * (dt/16);
+      b.y += b.vy * (dt/16);
+      if(b.x < b.r || b.x > CW-b.r) b.vx *= -1;
+      if(b.y < courtTop+b.r || b.y > courtBottom-b.r) b.vy *= -1;
+      b.x = Math.max(b.r, Math.min(CW-b.r, b.x));
+      b.y = Math.max(courtTop+b.r, Math.min(courtBottom-b.r, b.y));
+      drawBall(b.x, b.y, b.r*2, b.x*0.05);
+    });
+
+    drawSprite(player.idle, CW*0.5, floorY + CH*0.02, CH*0.24, {alpha:0.5});
+
+    const secs = Math.max(0, Math.ceil(timeLeft/1000));
+    setHud(`
+      <div class="hud-chip"><span class="hud-lbl">Secured</span>${score}</div>
+      <div class="hud-chip"><span class="hud-lbl">Time</span>${secs}s</div>
+    `);
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+
+  return { stop(){ stopped = true; canvas.removeEventListener('pointerdown', onTap); }, showInstructions };
+}
+
+/* ---------------- Boot ---------------- */
+preloadAssets(()=>{
+  buildLockerRoom();
+  resizeCanvas();
+  showScreen('screen-locker');
+});
+</script>
+</body>
+</html>
