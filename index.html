@@ -264,7 +264,7 @@ function preloadAssets(cb){
     const img = new Image();
     img.onload = ()=>{ loaded++; if(loaded===total) cb(); };
     img.onerror = ()=>{ loaded++; if(loaded===total) cb(); };
-    img.src = `assets/${name}.png`;
+    img.src = `${name}.png`;
     IMG[name] = img;
   });
 }
@@ -291,7 +291,7 @@ function buildLockerRoom(){
   grid.innerHTML = PLAYERS.map((p,i)=>`
     <div class="player-card" data-key="${p.key}">
       <div class="card-num">#${p.num}</div>
-      <img src="assets/${p.idle}.png" alt="${p.name}">
+      <img src="${p.idle}.png" alt="${p.name}">
       <div class="p-name">${p.name.toUpperCase()}</div>
       <div class="p-tag">${p.tag}</div>
       <div class="p-desc">${p.desc}</div>
@@ -533,7 +533,7 @@ function StepBackGame(player){
     const ov = document.getElementById('instructionOverlay');
     ov.style.display = 'flex';
     ov.innerHTML = `
-      <img src="assets/${player.idle}.png">
+      <img src="${player.idle}.png">
       <div class="instr-title">STEP-BACK SPECIALIST</div>
       <div class="instr-body">A defender closes in. Tap <b>STEP BACK</b> the instant it feels right —
       too early or too late and he stays glued to you. Nail it, then stop the shot meter
@@ -683,7 +683,7 @@ function LockdownGame(player){
     const ov = document.getElementById('instructionOverlay');
     ov.style.display = 'flex';
     ov.innerHTML = `
-      <img src="assets/${player.idle}.png">
+      <img src="${player.idle}.png">
       <div class="instr-title">LOCKDOWN</div>
       <div class="instr-body">An attacker drives at you. Tap <b>CONTEST</b> right as they attack the rim.
       But watch for a pump-fake — if they pull it back, do <b>not</b> tap, or you'll bite.</div>
@@ -793,7 +793,7 @@ function PostFootworkGame(player){
     const ov = document.getElementById('instructionOverlay');
     ov.style.display = 'flex';
     ov.innerHTML = `
-      <img src="assets/${player.idle}.png">
+      <img src="${player.idle}.png">
       <div class="instr-title">POST FOOTWORK</div>
       <div class="instr-body">Watch the move sequence flash, then repeat it in the same order.
       Each round adds one more move.</div>
@@ -892,7 +892,7 @@ function ChaseDownGame(player){
     const ov = document.getElementById('instructionOverlay');
     ov.style.display = 'flex';
     ov.innerHTML = `
-      <img src="assets/${player.idle}.png">
+      <img src="${player.idle}.png">
       <div class="instr-title">CHASE-DOWN</div>
       <div class="instr-body">A fast-break sprinter is heading for the rim. Tap <b>BLOCK</b>
       right before the layup — the window gets tighter every round.</div>
@@ -985,7 +985,7 @@ function HustleBoardGame(player){
     const ov = document.getElementById('instructionOverlay');
     ov.style.display = 'flex';
     ov.innerHTML = `
-      <img src="assets/${player.action}.png">
+      <img src="${player.action}.png">
       <div class="instr-title">HUSTLE BOARD</div>
       <div class="instr-body">Loose balls everywhere. Tap every one you can before the clock runs out — 30 seconds, pure hustle.</div>
       <button class="instr-btn" id="startBtn">Start</button>
